@@ -1,600 +1,172 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Event Timeline</title>
-  <style>
-    :root {
-      --bg: #fafaf8;
-      --fg: #1d1d1b;
-      --mut: #77756f;
-      --card: #fff;
-      --line: #e4e2dc;
-      --wk: #f1efe9;
-      --acc: #1d1d1b
-    }
-
-    @media(prefers-color-scheme:dark) {
-      :root {
-        --bg: #161615;
-        --fg: #eeede8;
-        --mut: #9a988f;
-        --card: #1f1f1d;
-        --line: #34332f;
-        --wk: #1b1b19;
-        --acc: #eeede8
-      }
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent
-    }
-
-    html {
-      -webkit-text-size-adjust: 100%;
-      overflow-x: hidden
-    }
-
-    body {
-      overflow-x: hidden;
-      touch-action: manipulation;
-      overscroll-behavior-y: none
-    }
-
-    input,
-    select,
-    textarea,
-    button {
-      font-size: 16px !important
-    }
-
-    header {
-      padding-top: max(10px, env(safe-area-inset-top)) !important
-    }
-
-    .tabs button {
-      flex: 1;
-      min-height: 42px
-    }
-
-    .legend {
-      flex-wrap: nowrap !important;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding-bottom: 2px
-    }
-
-    .legend::-webkit-scrollbar {
-      display: none
-    }
-
-    .chip {
-      flex: none;
-      white-space: nowrap;
-      font-size: 13px !important;
-      padding: 6px 11px !important
-    }
-
-    main {
-      padding: 12px !important;
-      padding-bottom: 280px !important
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--fg);
-      font: 14px/1.4 system-ui, sans-serif
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: var(--bg);
-      border-bottom: 1px solid var(--line);
-      padding: 10px 14px
-    }
-
-    .tabs {
-      display: flex;
-      gap: 6px
-    }
-
-    .tabs button,
-    .btn {
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--fg);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font: inherit;
-      cursor: pointer
-    }
-
-    .tabs button.on,
-    .btn.pri {
-      background: var(--acc);
-      color: var(--bg);
-      border-color: var(--acc)
-    }
-
-    main {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 14px
-    }
-
-    input,
-    select,
-    textarea {
-      width: 100%;
-      padding: 9px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--card);
-      color: var(--fg);
-      font: inherit;
-      margin: 4px 0 10px
-    }
-
-    label {
-      font-size: 12px;
-      color: var(--mut)
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px
-    }
-
-    .row2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px
-    }
-
-    .mut {
-      color: var(--mut);
-      font-size: 12px
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 8px 0
-    }
-
-    .chip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
-      border: 1px solid var(--line);
-      border-radius: 99px;
-      font-size: 12px;
-      cursor: pointer;
-      background: var(--card)
-    }
-
-    .chip.off {
-      opacity: .35
-    }
-
-    .chip i {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%
-    }
-
-    #tl {
-      position: relative;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-      background: var(--card)
-    }
-
-    .r {
-      display: flex;
-      align-items: center;
-      height: 30px;
-      border-bottom: 1px solid var(--line);
-      font-size: 12px
-    }
-
-    .r.we {
-      background: var(--wk)
-    }
-
-    .r.today,
-    .r.we.today {
-      background: rgba(250, 190, 40, .25);
-      box-shadow: inset 3px 0 var(--acc)
-    }
-
-    .r.today .l,
-    .r.today .w {
-      font-weight: 700;
-      color: var(--fg)
-    }
-
-    .r .l {
-      width: 64px;
-      padding-left: 10px;
-      white-space: nowrap
-    }
-
-    .r .l b {
-      font-weight: 600
-    }
-
-    .r .m {
-      flex: 1
-    }
-
-    .r .w {
-      width: 52px;
-      color: var(--mut);
-      text-align: right;
-      padding-right: 10px
-    }
-
-    .r.mo {
-      border-top: 2px solid var(--fg)
-    }
-
-    #ov {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 64px;
-      right: 52px;
-      pointer-events: none
-    }
-
-    #lanes {
-      margin: 0 0 0 6px;
-      height: 100%;
-      position: relative
-    }
-
-    .dot {
-      position: absolute;
-      width: var(--d, 12px);
-      height: var(--d, 12px);
-      border-radius: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: auto;
-      cursor: pointer;
-      border: 2px solid var(--card)
-    }
-
-    .dot.end {
-      background: var(--card) !important;
-      border: 3px solid
-    }
-
-    .ln {
-      position: absolute;
-      width: var(--lw, 16px);
-      padding: 0 calc((var(--lw, 16px) - 3px)/2);
-      background-clip: content-box;
-      transform: translateX(-50%);
-      opacity: .35;
-      pointer-events: auto;
-      cursor: pointer
-    }
-
-    main {
-      padding-bottom: 140px
-    }
-
-    #sheet {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 20;
-      transform: translateY(110%);
-      transition: transform .25s ease;
-      pointer-events: none
-    }
-
-    #sheet.open {
-      transform: none;
-      pointer-events: auto
-    }
-
-    #sheet .in {
-      max-width: 640px;
-      margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-bottom: 0;
-      border-radius: 18px 18px 0 0;
-      box-shadow: 0 -8px 30px rgba(0, 0, 0, .18);
-      padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-      position: relative
-    }
-
-    #sheet .grab {
-      width: 38px;
-      height: 4px;
-      border-radius: 2px;
-      background: var(--line);
-      margin: 0 auto 12px
-    }
-
-    #sheet .bar {
-      position: absolute;
-      left: 18px;
-      top: 30px;
-      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-      width: 4px;
-      border-radius: 2px
-    }
-
-    #sheet .bd {
-      padding-left: 16px
-    }
-
-    #sheet h3 {
-      margin: 0 0 4px;
-      font-size: 18px;
-      padding-right: 36px
-    }
-
-    #sheet .x {
-      position: absolute;
-      right: 12px;
-      top: 14px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--fg);
-      font-size: 16px;
-      cursor: pointer
-    }
-
-    #sheet .meta {
-      color: var(--mut);
-      font-size: 13px;
-      margin-top: 2px
-    }
-
-    #sdesc {
-      white-space: pre-wrap;
-      margin-top: 10px;
-      font-size: 14px
-    }
-
-    #sheet .btn {
-      width: 100%;
-      margin-top: 14px;
-      min-height: 44px
-    }
-
-    textarea {
-      resize: none
-    }
-
-    .lbrow {
-      position: absolute;
-      right: 4px;
-      height: 30px;
-      line-height: 30px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-size: 12px;
-      font-weight: 600
-    }
-
-    .lb {
-      pointer-events: auto;
-      cursor: pointer
-    }
-
-    .lb.done {
-      text-decoration: line-through;
-      opacity: .45
-    }
-
-    .sep {
-      color: var(--mut);
-      font-weight: 400
-    }
-
-    .dot.done {
-      opacity: .3
-    }
-
-    .ln.done {
-      opacity: .12
-    }
-
-    .hide {
-      display: none
-    }
-  </style>
-</head>
-
-<body>
-  <header>
-    <div class="tabs"><button id="t1" class="on">Calendar</button><button id="t2">Add event</button><button
-        id="t3">Sheet</button></div>
-  </header>
-  <main>
-    <section id="p3" class="hide">
-      <div class="card">
-        <label>OAuth Client ID (Google Cloud → Web app; add this page's origin as an authorized JavaScript
-          origin)</label>
-        <input id="cid" placeholder="xxxx.apps.googleusercontent.com">
-        <label>Spreadsheet URL or ID (columns A–F: event, start date, end date, category, description, done — “done” is
-          saved in column F)</label>
-        <input id="sid" placeholder="https://docs.google.com/spreadsheets/d/…">
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="go">Sign in &amp;
-            load</button><button class="btn" id="demo">Load sample data</button></div>
-        <p class="mut" id="st"></p>
-        <p class="mut">Setup: enable the Google Sheets API in your Google Cloud project, create an OAuth client ID (Web
-          application), and serve this file from a URL such as <code>http://localhost:8000</code> (OAuth doesn’t work
-          from file://).</p>
-      </div>
-    </section>
-    <section id="p2" class="hide">
-      <div class="card">
-        <label>Event</label><input id="n">
-        <div class="row2">
-          <div><label>Start</label><input type="date" id="s"></div>
-          <div><label>End</label><input type="date" id="e"></div>
-        </div>
-        <label>Category</label><select id="cs"></select><input id="c" class="hide"
-          placeholder="New category name"><datalist id="cats"></datalist>
-        <label>Description (optional)</label><textarea id="d" rows="3"></textarea>
-        <button class="btn pri" id="add">Add event</button>
-        <p class="mut" id="ast"></p>
-      </div>
-    </section>
-    <section id="p1">
-      <div class="legend" id="lg"></div>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cmp"
-          style="width:auto;margin:0"> Only days with a start or end</label>
-      <div id="tl"></div>
-    </section>
-  </main>
-  <div id="sheet" aria-live="polite">
-    <div class="in">
-      <div class="grab"></div><button class="x" id="sx" aria-label="Close">✕</button>
-      <div class="bar" id="sbar"></div>
-      <div class="bd">
-        <h3 id="sn"></h3>
-        <div class="meta" id="sc"></div>
-        <div class="meta" id="sd"></div>
-        <div id="sdesc"></div><button class="btn pri" id="sdone"></button>
-        <div class="meta" id="smsg"></div>
-      </div>
-    </div>
-  </div>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script>
-    const $ = id => document.getElementById(id);
-    let events = [], selEv = null, live = false, token = null, off = new Set(), selId = null;
-    const store = {g: k => {try {return localStorage.getItem(k) || ''} catch (e) {return ''} }, s: (k, v) => {try {localStorage.setItem(k, v)} catch (e) { } }};
-    $('cid').value = store.g('cid'); $('sid').value = store.g('sid');
-    ['1', '2', '3'].forEach(i => $('t' + i).onclick = () => {['1', '2', '3'].forEach(j => {$('p' + j).classList.toggle('hide', j !== i); $('t' + j).classList.toggle('on', j === i)})});
-    const D = 864e5;
-    function pd(v) {
-      v = String(v || '').trim(); let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return Date.UTC(+m[1], m[2] - 1, +m[3]);
-      m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) {let y = +m[3]; if (y < 100) y += 2000; return Date.UTC(y, m[1] - 1, +m[2])}
-      const t = new Date(v); return isNaN(t) ? null : Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())
-    }
-    const iso = t => new Date(t).toISOString().slice(0, 10);
-    const isDone = v => /^(true|yes|y|done|x|1|✓|✔)$/i.test(String(v || '').trim());
-    function ingest(rows) {events = []; rows.forEach((r, i) => {const s = pd(r[1]); if (!r[0] || s == null) return; let e = pd(r[2]); if (e == null || e < s) e = s; events.push({id: i, row: i + 1, name: r[0], s, e, cat: (r[3] || 'Uncategorized').trim() || 'Uncategorized', desc: r[4] || '', done: isDone(r[5])})}); render()}
-    const sid = () => {const v = $('sid').value; const m = v.match(/\/d\/([\w-]+)/); return m ? m[1] : v.trim()};
-    function color(cat, cats) {const i = cats.indexOf(cat); return `hsl(${Math.round((i * 137.508) % 360)} 65% 50%)`}
-    async function api(path, opt = {}) {const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + sid() + path, {...opt, headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}}); if (!r.ok) throw new Error((await r.json()).error?.message || r.status); return r.json()}
-    function auth() {
-      return new Promise((res, rej) => {
-        if (token) return res(); if (!window.google) return rej(new Error('Google script not loaded'));
-        google.accounts.oauth2.initTokenClient({client_id: $('cid').value.trim(), scope: 'https://www.googleapis.com/auth/spreadsheets', callback: r => {if (r.error) return rej(new Error(r.error)); token = r.access_token; setTimeout(() => token = null, (r.expires_in - 60) * 1000); res()}}).requestAccessToken()
-      })
-    }
-    async function load() {await auth(); const d = await api('/values/A:F?valueRenderOption=FORMATTED_VALUE'); live = true; ingest(d.values || [])}
-    $('go').onclick = async () => {
-      store.s('cid', $('cid').value); store.s('sid', $('sid').value); $('st').textContent = 'Loading…';
-      try {await load(); $('st').textContent = 'Loaded ' + events.length + ' events.'; $('t1').click()} catch (e) {$('st').textContent = 'Error: ' + e.message}
-    };
-    $('demo').onclick = () => {
-      live = false; const b = Date.UTC(2026, 10, 1), f = n => iso(b + n * D);
-      ingest([['Launch prep', f(2), f(20), 'Work'], ['Trip', f(8), f(15), 'Travel'], ['Conference', f(10), f(12), 'Work'], ['Mom’s birthday', f(14), f(14), 'Family'], ['Class', f(5), f(40), 'School'], ['Deadline', f(22), f(22), 'Work'], ['Reunion', f(18), f(26), 'Family'], ['Move', f(30), f(34), 'Home'], ['Retreat', f(12), f(19), 'Travel']]); $('t1').click()
-    };
-    function csChange() {const isNew = $('cs').value === '__new'; $('c').classList.toggle('hide', !isNew); if (isNew) $('c').focus()}
-    $('cs').onchange = csChange;
-    $('add').onclick = async () => {
-      const n = $('n').value.trim(), s = $('s').value, e = $('e').value || s, c = $('cs').value === '__new' ? $('c').value.trim() : $('cs').value;
-      if (!n || !s) return $('ast').textContent = 'Name and start date are required.';
-      if (e < s) return $('ast').textContent = 'End is before start.';
-      const desc = $('d').value.trim(); let row = null; try {if (live || token || ($('cid').value && sid())) {await auth(); const r = await api('/values/A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {method: 'POST', body: JSON.stringify({values: [[n, s, e, c, desc, '']]})}); const m = ((r.updates || {}).updatedRange || '').match(/(\d+)(?::[A-Z]+\d+)?$/); row = m ? +m[1] : null; live = true; $('ast').textContent = 'Added to your sheet.'} else $('ast').textContent = 'Added locally (not connected to a sheet).'}
-      catch (err) {return $('ast').textContent = 'Error: ' + err.message}
-      events.push({id: Date.now(), row, name: n, s: pd(s), e: pd(e), cat: c || 'Uncategorized', desc, done: false}); $('n').value = ''; $('d').value = ''; $('c').value = ''; render(); if (c) {$('cs').value = c; csChange()}
-    };
-    $('cmp').onchange = render;
-    function render() {
-      $('sheet').classList.remove('open');
-      const cats = [...new Set(events.map(x => x.cat))].sort((a, b) => a.localeCompare(b));
-      $('cats').innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">`).join('');
-      const cur = $('cs').value, sel = $('cs');
-      sel.innerHTML = '';[...cats.map(n => [n, n]), ['__new', '+ Add new category…']].forEach(([v, t]) => {const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o)});
-      sel.value = cats.includes(cur) ? cur : (cats[0] || '__new'); $('c').classList.toggle('hide', sel.value !== '__new');
-      $('lg').innerHTML = ''; cats.forEach(c => {const el = document.createElement('span'); el.className = 'chip' + (off.has(c) ? ' off' : ''); el.innerHTML = `<i style="background:${color(c, cats)}"></i>`; el.append(c); el.onclick = () => {off.has(c) ? off.delete(c) : off.add(c); render()}; $('lg').append(el)});
-      const ev = events.filter(x => !off.has(x.cat)).sort((a, b) => a.s - b.s || b.e - a.e);
-      const tl = $('tl'); if (!ev.length) {tl.innerHTML = '<div style="padding:20px" class="mut">No events yet. Load your sheet or sample data.</div>'; return }
-      // rows
-      let rows = []; const min = Math.min(...ev.map(x => x.s)), max = Math.max(...ev.map(x => x.e));
-      if ($('cmp').checked) {rows = [...new Set(ev.flatMap(x => [x.s, x.e]))].sort((a, b) => a - b)} else for (let t = min; t <= max; t += D)rows.push(t);
-      const idx = new Map(rows.map((t, i) => [t, i]));
-      // lane packing: reuse lanes once an earlier event has ended
-      const ends = []; ev.forEach(x => {let l = ends.findIndex(e => e < x.s); if (l < 0) {l = ends.length; ends.push(0)} ends[l] = x.e; x.lane = l});
-      const avail = Math.min(640, document.documentElement.clientWidth) - 24 - 64 - 52 - 8;
-      const LW = Math.max(6, Math.min(16, Math.floor(avail * 0.6 / ends.length)));
-      tl.style.setProperty('--lw', LW + 'px'); tl.style.setProperty('--d', Math.max(6, Math.min(12, LW - 2)) + 'px');
-      const H = 30, now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-      const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      let h = '', pm = -1; rows.forEach(t => {
-        const d = new Date(t), m = d.getUTCMonth() + d.getUTCFullYear() * 12, wd = d.getUTCDay();
-        h += `<div class="r${wd % 6 == 0 ? ' we' : ''}${t == today ? ' today' : ''}${m != pm && pm >= 0 ? ' mo' : ''}"><div class="l">${m != pm ? `<b>${M[d.getUTCMonth()]}</b> ` : ''}${d.getUTCDate()}</div><div class="m"></div><div class="w">${W[wd]}</div></div>`; pm = m
-      });
-      h += `<div id="ov"><div id="lanes" style="width:${ends.length * LW}px">`;
-      ev.forEach(x => {
-        const c = color(x.cat, cats), cx = x.lane * LW + LW / 2, a = idx.get(x.s), b = idx.get(x.e); if (a == null || b == null) return;
-        if (b > a) h += `<div class="ln${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;height:${(b - a) * H}px;background:${c}"></div>`;
-        h += `<div class="dot${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;background:${c}"></div>`;
-        if (b > a) h += `<div class="dot end${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${b * H + H / 2}px;border-color:${c}"></div>`
-      });
-      h += '</div>';
-      const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-      const byRow = {}; ev.forEach(x => {const a = idx.get(x.s); if (a != null) (byRow[a] = byRow[a] || []).push(x)});
-      Object.entries(byRow).forEach(([a, L]) => {h += `<div class="lbrow" style="top:${a * H}px;left:${6 + ends.length * LW + 8}px">` + L.map(x => `<span class="lb${x.done ? ' done' : ''}" data-id="${x.id}" style="color:${color(x.cat, cats)}">${esc(x.name)}</span>`).join('<span class="sep"> · </span>') + '</div>'});
-      h += '</div>'; tl.innerHTML = h;
-      tl.querySelectorAll('.dot,.ln,.lb').forEach(el => el.onclick = ev2 => {
-        ev2.stopPropagation(); const x = events.find(z => String(z.id) === el.dataset.id);
-        const fmt = t => {const d = new Date(t); return W[d.getUTCDay()] + ', ' + M[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear()};
-        const days = (x.e - x.s) / D + 1;
-        $('sn').textContent = x.name; $('sc').textContent = x.cat;
-        $('sd').textContent = x.e > x.s ? fmt(x.s) + ' → ' + fmt(x.e) + ' · ' + days + ' days' : fmt(x.s);
-        $('sbar').style.background = color(x.cat, cats); showExtra(x); $('sheet').classList.add('open')
-      });
-    }
-    function showExtra(x) {
-      selEv = x; if (x.done) $('sn').textContent = x.name + ' ✓';
-      $('sdesc').textContent = x.desc || ''; $('smsg').textContent = '';
-      $('sdone').textContent = x.done ? 'Mark as not done' : 'Mark as done'; $('sdone').className = 'btn' + (x.done ? '' : ' pri')
-    }
-    $('sdone').onclick = async () => {
-      const x = selEv; if (!x) return; x.done = !x.done;
-      if (live && x.row) {try {await auth(); await api('/values/F' + x.row + '?valueInputOption=USER_ENTERED', {method: 'PUT', body: JSON.stringify({values: [[x.done ? 'TRUE' : '']]})})} catch (err) {x.done = !x.done; $('smsg').textContent = 'Couldn’t save: ' + err.message; return } }
-      render(); const el = document.querySelector('.dot[data-id="' + x.id + '"]'); if (el) el.click()
-    };
-    $('sx').onclick = () => $('sheet').classList.remove('open');
-    $('tl').onclick = () => $('sheet').classList.remove('open');
-    document.addEventListener('keydown', e => {if (e.key === 'Escape') $('sheet').classList.remove('open')});
-    let lastW = document.documentElement.clientWidth;
-    addEventListener('resize', () => {const w = document.documentElement.clientWidth; if (w !== lastW) {lastW = w; render()} });
-    render();
-  </script>
-</body>
-
-</html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Event Timeline</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1b;--mut:#77756f;--card:#fff;--line:#e4e2dc;--wk:#f1efe9;--acc:#1d1d1b}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--fg:#eeede8;--mut:#9a988f;--card:#1f1f1d;--line:#34332f;--wk:#1b1b19;--acc:#eeede8}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{overflow-x:hidden;touch-action:manipulation;overscroll-behavior-y:none}
+input,select,textarea,button{font-size:16px!important}
+header{padding-top:max(10px,env(safe-area-inset-top))!important}
+.tabs button{flex:1;min-height:42px}
+.legend{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.legend::-webkit-scrollbar{display:none}.chip{flex:none;white-space:nowrap;font-size:13px!important;padding:6px 11px!important}
+main{padding:12px!important;padding-bottom:280px!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px}
+.tabs{display:flex;gap:6px}.tabs button,.btn{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer}
+.tabs button.on,.btn.pri{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+main{max-width:640px;margin:0 auto;padding:14px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;margin:4px 0 10px}
+label{font-size:12px;color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mut{color:var(--mut);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{display:flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line);border-radius:99px;font-size:12px;cursor:pointer;background:var(--card)}
+.chip.off{opacity:.35}.chip i{width:9px;height:9px;border-radius:50%}
+#tl{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.r{display:flex;align-items:center;height:30px;border-bottom:1px solid var(--line);font-size:12px}
+.r.we{background:var(--wk)}.r.today,.r.we.today{background:rgba(250,190,40,.25);box-shadow:inset 3px 0 var(--acc)}
+.r.today .l,.r.today .w{font-weight:700;color:var(--fg)}
+.r .l{width:64px;padding-left:10px;white-space:nowrap}.r .l b{font-weight:600}.r .m{flex:1}.r .w{width:52px;color:var(--mut);text-align:right;padding-right:10px}
+.r.mo{border-top:2px solid var(--fg)}
+#ov{position:absolute;top:0;bottom:0;left:64px;right:52px;pointer-events:none}
+#lanes{margin:0 0 0 6px;height:100%;position:relative}
+.dot{position:absolute;width:var(--d,12px);height:var(--d,12px);border-radius:50%;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;border:2px solid var(--card)}
+.dot.end{background:var(--card)!important;border:3px solid}
+.ln{position:absolute;width:var(--lw,16px);padding:0 calc((var(--lw,16px) - 3px)/2);background-clip:content-box;transform:translateX(-50%);opacity:.35;pointer-events:auto;cursor:pointer}
+main{padding-bottom:140px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;transform:translateY(110%);transition:transform .25s ease;pointer-events:none}
+#sheet.open{transform:none;pointer-events:auto}
+#sheet .in{max-width:640px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));position:relative}
+#sheet .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+#sheet .bar{position:absolute;left:18px;top:30px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:4px;border-radius:2px}
+#sheet .bd{padding-left:16px}
+#sheet h3{margin:0 0 4px;font-size:18px;padding-right:36px}
+#sheet .x{position:absolute;right:12px;top:14px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:16px;cursor:pointer}
+#sheet .meta{color:var(--mut);font-size:13px;margin-top:2px}
+#sdesc{white-space:pre-wrap;margin-top:10px;font-size:14px}
+#sheet .btn{width:100%;margin-top:14px;min-height:44px}
+textarea{resize:none}
+.lbrow{position:absolute;right:4px;height:30px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
+.lb{pointer-events:auto;cursor:pointer}.lb.done{text-decoration:line-through;opacity:.45}.sep{color:var(--mut);font-weight:400}
+.more{width:100%;margin:8px 0}
+.dot.done{opacity:.3}.ln.done{opacity:.12}
+.hide{display:none}
+</style></head><body>
+<header><div class="tabs"><button id="t1" class="on">Calendar</button><button id="t2">Add event</button><button id="t3">Sheet</button></div></header>
+<main>
+<section id="p3" class="hide">
+ <div class="card">
+  <label>OAuth Client ID (Google Cloud → Web app; add this page's origin as an authorized JavaScript origin)</label>
+  <input id="cid" placeholder="xxxx.apps.googleusercontent.com">
+  <label>Spreadsheet URL or ID (columns A–F: event, start date, end date, category, description, done — “done” is saved in column F)</label>
+  <input id="sid" placeholder="https://docs.google.com/spreadsheets/d/…">
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="go">Sign in &amp; load</button><button class="btn" id="demo">Load sample data</button></div>
+  <p class="mut" id="st"></p>
+  <p class="mut">Setup: enable the Google Sheets API in your Google Cloud project, create an OAuth client ID (Web application), and serve this file from a URL such as <code>http://localhost:8000</code> (OAuth doesn’t work from file://).</p>
+ </div>
+</section>
+<section id="p2" class="hide"><div class="card">
+ <label>Event</label><input id="n"><div class="row2"><div><label>Start</label><input type="date" id="s"></div><div><label>End</label><input type="date" id="e"></div></div>
+ <label>Category</label><select id="cs"></select><input id="c" class="hide" placeholder="New category name"><datalist id="cats"></datalist>
+ <label>Description (optional)</label><textarea id="d" rows="3"></textarea>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px;margin-bottom:12px"><input type="checkbox" id="dn" style="width:auto;margin:0"> Mark as done</label>
+ <button class="btn pri" id="add">Add event</button><p class="mut" id="ast"></p></div></section>
+<section id="p1">
+ <div class="legend" id="lg"></div>
+ <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cmp" style="width:auto;margin:0"> Only days with a start or end</label>
+ <button class="btn more" id="more1">Show earlier dates</button>
+ <div id="tl"></div>
+ <button class="btn more" id="more2">Show later dates</button>
+</section>
+</main>
+<div id="sheet" aria-live="polite"><div class="in"><div class="grab"></div><button class="x" id="sx" aria-label="Close">✕</button><div class="bar" id="sbar"></div><div class="bd"><h3 id="sn"></h3><div class="meta" id="sc"></div><div class="meta" id="sd"></div><div id="sdesc"></div><button class="btn pri" id="sdone"></button><div class="meta" id="smsg"></div></div></div></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const $=id=>document.getElementById(id);
+let padB=14,padA=14,needScroll=false,events=[],selEv=null,live=false,token=null,off=new Set(),selId=null;
+const store={g:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+$('cid').value=store.g('cid');$('sid').value=store.g('sid');
+['1','2','3'].forEach(i=>$('t'+i).onclick=()=>{['1','2','3'].forEach(j=>{$('p'+j).classList.toggle('hide',j!==i);$('t'+j).classList.toggle('on',j===i)});if(i==='1'&&needScroll){needScroll=false;const t=document.querySelector('.r.today');if(t)t.scrollIntoView({block:'center'})}});
+const D=864e5;
+function pd(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return Date.UTC(+m[1],m[2]-1,+m[3]);
+ m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return Date.UTC(y,m[1]-1,+m[2])}
+ const t=new Date(v);return isNaN(t)?null:Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())}
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const isDone=v=>/^(true|yes|y|done|x|1|✓|✔)$/i.test(String(v||'').trim());
+function ingest(rows){needScroll=true;events=[];rows.forEach((r,i)=>{const s=pd(r[1]);if(!r[0]||s==null)return;let e=pd(r[2]);if(e==null||e<s)e=s;events.push({id:i,row:i+1,name:r[0],s,e,cat:(r[3]||'Uncategorized').trim()||'Uncategorized',desc:r[4]||'',done:isDone(r[5])})});render()}
+const sid=()=>{const v=$('sid').value;const m=v.match(/\/spreadsheets\/d\/([\w-]+)/);return m&&m[1]!=='e'?m[1]:v.trim()};
+function color(cat,cats){const i=cats.indexOf(cat);return `hsl(${Math.round((i*137.508)%360)} 65% 50%)`}
+async function api(path,opt={}){const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+sid()+path,{...opt,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});if(!r.ok)throw new Error((await r.json()).error?.message||r.status);return r.json()}
+function auth(){return new Promise((res,rej)=>{if(token)return res();if(!window.google)return rej(new Error('Google script not loaded'));
+ google.accounts.oauth2.initTokenClient({client_id:$('cid').value.trim(),scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>{if(r.error)return rej(new Error(r.error));token=r.access_token;setTimeout(()=>token=null,(r.expires_in-60)*1000);res()}}).requestAccessToken()})}
+async function load(){await auth();const d=await api('/values/A:F?valueRenderOption=FORMATTED_VALUE');live=true;ingest(d.values||[])}
+$('go').onclick=async()=>{store.s('cid',$('cid').value);store.s('sid',$('sid').value);$('st').textContent='Loading…';
+ try{await load();$('st').textContent='Loaded '+events.length+' events.';$('t1').click()}catch(e){$('st').textContent='Error: '+e.message+(/not found/i.test(e.message)?' — ID used: '+(sid()||'(empty)')+'. Check the URL/ID and that the signed-in Google account can open this sheet.':'')}};
+$('demo').onclick=()=>{live=false;const b=Date.UTC(2026,10,1),f=n=>iso(b+n*D);
+ ingest([['Launch prep',f(2),f(20),'Work'],['Trip',f(8),f(15),'Travel'],['Conference',f(10),f(12),'Work'],['Mom’s birthday',f(14),f(14),'Family'],['Class',f(5),f(40),'School'],['Deadline',f(22),f(22),'Work'],['Reunion',f(18),f(26),'Family'],['Move',f(30),f(34),'Home'],['Retreat',f(12),f(19),'Travel']]);$('t1').click()};
+function csChange(){const isNew=$('cs').value==='__new';$('c').classList.toggle('hide',!isNew);if(isNew)$('c').focus()}
+$('cs').onchange=csChange;
+$('add').onclick=async()=>{const n=$('n').value.trim(),s=$('s').value,e=$('e').value||s,c=$('cs').value==='__new'?$('c').value.trim():$('cs').value;
+ if(!n||!s)return $('ast').textContent='Name and start date are required.';
+ if(e<s)return $('ast').textContent='End is before start.';
+ const desc=$('d').value.trim();let row=null;try{if(live||token||($('cid').value&&sid())){await auth();const r=await api('/values/A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:[[n,s,e,c,desc,$('dn').checked?'TRUE':'']]})});const m=((r.updates||{}).updatedRange||'').match(/(\d+)(?::[A-Z]+\d+)?$/);row=m?+m[1]:null;live=true;$('ast').textContent='Added to your sheet.'}else $('ast').textContent='Added locally (not connected to a sheet).'}
+ catch(err){return $('ast').textContent='Error: '+err.message}
+ events.push({id:Date.now(),row,name:n,s:pd(s),e:pd(e),cat:c||'Uncategorized',desc,done:$('dn').checked});$('n').value='';$('d').value='';$('dn').checked=false;$('c').value='';render();if(c){$('cs').value=c;csChange()}};
+$('cmp').onchange=render;
+$('more1').onclick=()=>{const h0=document.documentElement.scrollHeight;padB+=30;render();scrollBy(0,document.documentElement.scrollHeight-h0)};
+$('more2').onclick=()=>{padA+=30;render()};
+function render(){
+ $('sheet').classList.remove('open');
+ const cats=[...new Set(events.map(x=>x.cat))].sort((a,b)=>a.localeCompare(b));
+ $('cats').innerHTML=cats.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">`).join('');
+ const cur=$('cs').value,sel=$('cs');
+ sel.innerHTML='';[...cats.map(n=>[n,n]),['__new','+ Add new category…']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)});
+ sel.value=cats.includes(cur)?cur:(cats[0]||'__new');$('c').classList.toggle('hide',sel.value!=='__new');
+ $('lg').innerHTML='';cats.forEach(c=>{const el=document.createElement('span');el.className='chip'+(off.has(c)?' off':'');el.innerHTML=`<i style="background:${color(c,cats)}"></i>`;el.append(c);el.onclick=()=>{off.has(c)?off.delete(c):off.add(c);render()};$('lg').append(el)});
+ const ev=events.filter(x=>!off.has(x.cat)).sort((a,b)=>a.s-b.s||b.e-a.e);
+ const tl=$('tl');if(!ev.length){tl.innerHTML='<div style="padding:20px" class="mut">No events yet. Load your sheet or sample data.</div>';return}
+ // rows
+ let rows=[];const min=Math.min(...ev.map(x=>x.s)),max=Math.max(...ev.map(x=>x.e));const _n=new Date(),tdy=Date.UTC(_n.getFullYear(),_n.getMonth(),_n.getDate());
+ if($('cmp').checked){rows=[...new Set([...ev.flatMap(x=>[x.s,x.e]),tdy])].sort((a,b)=>a-b)}else for(let t=Math.min(min,tdy)-padB*D;t<=Math.max(max,tdy)+padA*D;t+=D)rows.push(t);
+ const idx=new Map(rows.map((t,i)=>[t,i]));
+ // lane packing: reuse lanes once an earlier event has ended
+ const ends=[];ev.forEach(x=>{let l=ends.findIndex(e=>e<x.s);if(l<0){l=ends.length;ends.push(0)}ends[l]=x.e;x.lane=l});
+ const avail=Math.min(640,document.documentElement.clientWidth)-24-64-52-8;
+ const LW=Math.max(6,Math.min(16,Math.floor(avail*0.6/ends.length)));
+ tl.style.setProperty('--lw',LW+'px');tl.style.setProperty('--d',Math.max(6,Math.min(12,LW-2))+'px');
+ const H=30,now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ let h='',pm=-1;rows.forEach(t=>{const d=new Date(t),m=d.getUTCMonth()+d.getUTCFullYear()*12,wd=d.getUTCDay();
+  h+=`<div class="r${wd%6==0?' we':''}${t==today?' today':''}${m!=pm&&pm>=0?' mo':''}"><div class="l">${m!=pm?`<b>${M[d.getUTCMonth()]}</b> `:''}${d.getUTCDate()}</div><div class="m"></div><div class="w">${W[wd]}</div></div>`;pm=m});
+ h+=`<div id="ov"><div id="lanes" style="width:${ends.length*LW}px">`;
+ ev.forEach(x=>{const c=color(x.cat,cats),cx=x.lane*LW+LW/2,a=idx.get(x.s),b=idx.get(x.e);if(a==null||b==null)return;
+  if(b>a)h+=`<div class="ln${x.done?' done':''}" data-id="${x.id}" style="left:${cx}px;top:${a*H+H/2}px;height:${(b-a)*H}px;background:${c}"></div>`;
+  h+=`<div class="dot${x.done?' done':''}" data-id="${x.id}" style="left:${cx}px;top:${a*H+H/2}px;background:${c}"></div>`;
+  if(b>a)h+=`<div class="dot end${x.done?' done':''}" data-id="${x.id}" style="left:${cx}px;top:${b*H+H/2}px;border-color:${c}"></div>`});
+ h+='</div>';
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const byRow={};ev.forEach(x=>{const a=idx.get(x.s);if(a!=null)(byRow[a]=byRow[a]||[]).push(x)});
+ Object.entries(byRow).forEach(([a,L])=>{h+=`<div class="lbrow" style="top:${a*H}px;left:${6+ends.length*LW+8}px">`+L.map(x=>`<span class="lb${x.done?' done':''}" data-id="${x.id}" style="color:${color(x.cat,cats)}">${esc(x.name)}</span>`).join('<span class="sep"> · </span>')+'</div>'});
+ h+='</div>';tl.innerHTML=h;
+ tl.querySelectorAll('.dot,.ln,.lb').forEach(el=>el.onclick=ev2=>{ev2.stopPropagation();const x=events.find(z=>String(z.id)===el.dataset.id);
+  const fmt=t=>{const d=new Date(t);return W[d.getUTCDay()]+', '+M[d.getUTCMonth()]+' '+d.getUTCDate()+', '+d.getUTCFullYear()};
+  const days=(x.e-x.s)/D+1;
+  $('sn').textContent=x.name;$('sc').textContent=x.cat;
+  $('sd').textContent=x.e>x.s?fmt(x.s)+' → '+fmt(x.e)+' · '+days+' days':fmt(x.s);
+  $('sbar').style.background=color(x.cat,cats);showExtra(x);$('sheet').classList.add('open')});
+}
+function showExtra(x){selEv=x;if(x.done)$('sn').textContent=x.name+' ✓';
+ $('sdesc').textContent=x.desc||'';$('smsg').textContent='';
+ $('sdone').textContent=x.done?'Mark as not done':'Mark as done';$('sdone').className='btn'+(x.done?'':' pri')}
+$('sdone').onclick=async()=>{const x=selEv;if(!x)return;x.done=!x.done;
+ if(live&&x.row){try{await auth();await api('/values/F'+x.row+'?valueInputOption=USER_ENTERED',{method:'PUT',body:JSON.stringify({values:[[x.done?'TRUE':'']]})})}catch(err){x.done=!x.done;$('smsg').textContent='Couldn’t save: '+err.message;return}}
+ render();const el=document.querySelector('.dot[data-id="'+x.id+'"]');if(el)el.click()};
+$('sx').onclick=()=>$('sheet').classList.remove('open');
+$('tl').onclick=()=>$('sheet').classList.remove('open');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet').classList.remove('open')});
+let lastW=document.documentElement.clientWidth;
+addEventListener('resize',()=>{const w=document.documentElement.clientWidth;if(w!==lastW){lastW=w;render()}});
+render();
+</script></body></html>
