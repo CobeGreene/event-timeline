@@ -162,6 +162,19 @@
       gap: 10px
     }
 
+    #drWrap {position: relative}
+    #cal {position: absolute; left: 0; right: 0; top: 100%; z-index: 8; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); margin-top: -6px}
+    #cal .ch {display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px}
+    #cal .ch button {border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; width: 30px; height: 30px; cursor: pointer}
+    #cal .cg {display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center}
+    #cal .wd {font-size: 11px; color: var(--mut); padding: 4px 0}
+    #cal .d {padding: 7px 0; border-radius: 6px; cursor: pointer; font-size: 13px}
+    #cal .d:hover {background: var(--wk)}
+    #cal .d.muted {color: var(--mut); opacity: .5}
+    #cal .d.sel {background: var(--acc); color: var(--bg)}
+    #cal .d.inr {background: var(--wk)}
+    #cal .d.tdy {outline: 1px solid var(--line)}
+
     .mut {
       color: var(--mut);
       font-size: 12px
@@ -461,16 +474,20 @@
     <section id="p2" class="hide">
       <div class="card">
         <label>Event</label><input id="n">
-        <div class="row2">
-          <div><label>Start</label><input type="date" id="s"></div>
-          <div><label>End</label><input type="date" id="e"></div>
+        <div id="drWrap">
+          <label>Dates</label><input id="dr" placeholder="Select start and end" readonly style="cursor:pointer">
+          <div id="cal" class="hide" aria-label="Date range picker"></div>
+          <div class="row2" id="drHidden" style="display:none">
+            <div><input type="date" id="s"></div>
+            <div><input type="date" id="e"></div>
+          </div>
         </div>
         <label>Category</label><select id="cs"></select><input id="c" class="hide"
           placeholder="New category name"><datalist id="cats"></datalist>
         <label>Description (optional)</label><textarea id="d" rows="3"></textarea>
         <label style="display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px;margin-bottom:12px"><input
             type="checkbox" id="dn" style="width:auto;margin:0"> Mark as done</label>
-        <button class="btn pri" id="add">Add event</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="add">Add event</button><button class="btn hide" id="cancelEdit">Cancel</button></div>
         <p class="mut" id="ast"></p>
       </div>
     </section>
@@ -491,7 +508,7 @@
         <h3 id="sn"></h3>
         <div class="meta" id="sc"></div>
         <div class="meta" id="sd"></div>
-        <div id="sdesc"></div><button class="btn pri" id="sdone"></button>
+        <div id="sdesc"></div><button class="btn pri" id="sdone"></button><button class="btn" id="sedit">Edit event</button>
         <div class="meta" id="smsg"></div>
       </div>
     </div>
@@ -499,17 +516,70 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     const $ = id => document.getElementById(id);
-    let padB = 14, padA = 14, needScroll = false, events = [], selEv = null, live = false, token = null, off = new Set(), selId = null;
+    let padB = 14, padA = 14, needScroll = false, events = [], selEv = null, live = false, token = null, off = new Set(), selId = null, editingId = null;
     const store = {g: k => {try {return localStorage.getItem(k) || ''} catch (e) {return ''} }, s: (k, v) => {try {localStorage.setItem(k, v)} catch (e) { } }};
     $('cid').value = store.g('cid'); $('sid').value = store.g('sid');
-    ['1', '2', '3'].forEach(i => $('t' + i).onclick = () => {['1', '2', '3'].forEach(j => {$('p' + j).classList.toggle('hide', j !== i); $('t' + j).classList.toggle('on', j === i)}); if (i === '1' && needScroll) {needScroll = false; const t = document.querySelector('.r.today'); if (t) t.scrollIntoView({block: 'center'})} });
+    function setMode(editing) {
+      editingId = editing ? editing.id : null;
+      $('add').textContent = editing ? 'Save changes' : 'Add event';
+      $('cancelEdit').classList.toggle('hide', !editing);
+      $('t2').textContent = editing ? 'Edit event' : 'Add event';
+      $('ast').textContent = '';
+    }
+    function clearForm() {
+      $('n').value = ''; $('s').value = ''; $('e').value = ''; $('d').value = ''; $('dn').checked = false; $('c').value = '';
+      calStart = null; calEnd = null; $('cal').classList.add('hide'); syncDR();
+      if ($('cs').options.length) {$('cs').value = $('cs').options[0].value === '__new' ? '__new' : $('cs').options[0].value}
+      csChange();
+    }
+    function openEdit(x) {
+      renderCats();
+      $('n').value = x.name; $('s').value = iso(x.s); $('e').value = iso(x.e); $('d').value = x.desc || ''; $('dn').checked = !!x.done;
+      calStart = x.s; calEnd = x.e; syncDR(); $('cal').classList.add('hide');
+      if ([...$('cs').options].some(o => o.value === x.cat)) $('cs').value = x.cat; else {$('cs').value = '__new'; $('c').value = x.cat}
+      csChange();
+      setMode(x);
+      $('sheet').classList.remove('open');
+      $('t2').click();
+    }
+    ['1', '2', '3'].forEach(i => $('t' + i).onclick = () => {['1', '2', '3'].forEach(j => {$('p' + j).classList.toggle('hide', j !== i); $('t' + j).classList.toggle('on', j === i)}); if (i === '1' && needScroll) {needScroll = false; const t = document.querySelector('.r.today'); if (t) t.scrollIntoView({block: 'center'})} if (i !== '2' && editingId) {setMode(null); clearForm()} });
     const D = 864e5;
+    const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     function pd(v) {
       v = String(v || '').trim(); let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return Date.UTC(+m[1], m[2] - 1, +m[3]);
       m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) {let y = +m[3]; if (y < 100) y += 2000; return Date.UTC(y, m[1] - 1, +m[2])}
       const t = new Date(v); return isNaN(t) ? null : Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())
     }
     const iso = t => new Date(t).toISOString().slice(0, 10);
+    let calMonth = null, calStart = null, calEnd = null;
+    function syncDR() {const s = $('s').value, e = $('e').value; $('dr').value = s ? (e && e !== s ? s + ' → ' + e : s) : ''}
+    function renderCal() {
+      const cal = $('cal'); if (cal.classList.contains('hide')) return;
+      const base = calMonth || calStart || pd($('s').value) || Date.UTC(new Date().getFullYear(), new Date().getMonth(), 1);
+      const bd = new Date(base), y = bd.getUTCFullYear(), m = bd.getUTCMonth();
+      calMonth = Date.UTC(y, m, 1);
+      const startOff = new Date(Date.UTC(y, m, 1)).getUTCDay();
+      const today = (() => {const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())})();
+      let h = '<div class="ch"><button type="button" id="calP">‹</button><div style="font-weight:600">' + M[m] + ' ' + y + '</div><button type="button" id="calN">›</button></div><div class="cg">';
+      ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(w => h += '<div class="wd">' + w + '</div>');
+      for (let i = 0; i < 42; i++) {
+        const t = Date.UTC(y, m, 1 - startOff + i), dt = new Date(t), inM = dt.getUTCMonth() === m;
+        const s0 = calStart, e0 = calEnd, lo = s0 && e0 ? Math.min(s0, e0) : s0, hi = s0 && e0 ? Math.max(s0, e0) : s0;
+        const sel = (s0 && t === s0) || (e0 && t === e0), inr = lo != null && hi != null && t > lo && t < hi;
+        h += `<div class="d${inM ? '' : ' muted'}${sel ? ' sel' : ''}${inr ? ' inr' : ''}${t === today ? ' tdy' : ''}" data-t="${t}">${dt.getUTCDate()}</div>`;
+      }
+      h += '</div>'; cal.innerHTML = h;
+      cal.querySelector('#calP').onclick = ev => {ev.stopPropagation(); calMonth = Date.UTC(y, m - 1, 1); renderCal()};
+      cal.querySelector('#calN').onclick = ev => {ev.stopPropagation(); calMonth = Date.UTC(y, m + 1, 1); renderCal()};
+      cal.querySelectorAll('.d[data-t]').forEach(el => el.onclick = ev => {
+        ev.stopPropagation(); const t = +el.dataset.t;
+        if (!calStart || calEnd) {calStart = t; calEnd = null; $('s').value = iso(t); $('e').value = ''; syncDR(); renderCal()}
+        else {let a = calStart, b = t; if (b < a) {const z = a; a = b; b = z} calStart = a; calEnd = b; $('s').value = iso(a); $('e').value = iso(b); syncDR(); renderCal(); $('cal').classList.add('hide')}
+      });
+    }
+    function openCal() {$('cal').classList.remove('hide'); calStart = pd($('s').value); calEnd = pd($('e').value); calMonth = calStart || Date.UTC(new Date().getFullYear(), new Date().getMonth(), 1); renderCal()}
+    $('dr').onclick = e => {e.stopPropagation(); $('cal').classList.contains('hide') ? openCal() : $('cal').classList.add('hide')};
+    document.addEventListener('click', e => {const cal = $('cal'); if (!cal.classList.contains('hide') && !$('drWrap').contains(e.target)) cal.classList.add('hide')});
     const isDone = v => /^(true|yes|y|done|x|1|✓|✔)$/i.test(String(v || '').trim());
     function ingest(rows) {needScroll = true; events = []; rows.forEach((r, i) => {const s = pd(r[1]); if (!r[0] || s == null) return; let e = pd(r[2]); if (e == null || e < s) e = s; events.push({id: i, row: i + 1, name: r[0], s, e, cat: (r[3] || 'Uncategorized').trim() || 'Uncategorized', desc: r[4] || '', done: isDone(r[5])})}); render()}
     const sid = () => {const v = $('sid').value; const m = v.match(/\/spreadsheets\/d\/([\w-]+)/); return m && m[1] !== 'e' ? m[1] : v.trim()};
@@ -533,24 +603,39 @@
     };
     function csChange() {const isNew = $('cs').value === '__new'; $('c').classList.toggle('hide', !isNew); if (isNew) $('c').focus()}
     $('cs').onchange = csChange;
+    function renderCats() {
+      const cats = [...new Set(events.map(x => x.cat))].sort((a, b) => a.localeCompare(b));
+      $('cats').innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">`).join('');
+      const cur = $('cs').value, sel = $('cs');
+      sel.innerHTML = '';[...cats.map(n => [n, n]), ['__new', '+ Add new category…']].forEach(([v, t]) => {const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o)});
+      sel.value = cats.includes(cur) ? cur : (cats[0] || '__new'); $('c').classList.toggle('hide', sel.value !== '__new');
+      return cats;
+    }
+    $('cancelEdit').onclick = () => {setMode(null); clearForm(); $('t1').click()};
     $('add').onclick = async () => {
       const n = $('n').value.trim(), s = $('s').value, e = $('e').value || s, c = $('cs').value === '__new' ? $('c').value.trim() : $('cs').value;
       if (!n || !s) return $('ast').textContent = 'Name and start date are required.';
       if (e < s) return $('ast').textContent = 'End is before start.';
-      const desc = $('d').value.trim(); let row = null; try {if (live || token || ($('cid').value && sid())) {await auth(); const r = await api('/values/A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {method: 'POST', body: JSON.stringify({values: [[n, s, e, c, desc, $('dn').checked ? 'TRUE' : '']]})}); const m = ((r.updates || {}).updatedRange || '').match(/(\d+)(?::[A-Z]+\d+)?$/); row = m ? +m[1] : null; live = true; $('ast').textContent = 'Added to your sheet.'} else $('ast').textContent = 'Added locally (not connected to a sheet).'}
-      catch (err) {return $('ast').textContent = 'Error: ' + err.message}
-      events.push({id: Date.now(), row, name: n, s: pd(s), e: pd(e), cat: c || 'Uncategorized', desc, done: $('dn').checked}); $('n').value = ''; $('d').value = ''; $('dn').checked = false; $('c').value = ''; render(); if (c) {$('cs').value = c; csChange()}
+      const desc = $('d').value.trim(), done = $('dn').checked, cat = c || 'Uncategorized';
+      try {
+        if (editingId) {
+          const x = events.find(z => z.id === editingId); if (!x) return $('ast').textContent = 'Event not found.';
+          if (live && x.row) {await auth(); await api('/values/A' + x.row + ':F' + x.row + '?valueInputOption=USER_ENTERED', {method: 'PUT', body: JSON.stringify({values: [[n, s, e, cat, desc, done ? 'TRUE' : '']]})})}
+          else if (live || token || ($('cid').value && sid())) { /* not in sheet row but connected: keep local only */ }
+          Object.assign(x, {name: n, s: pd(s), e: pd(e), cat, desc, done});
+          $('ast').textContent = (live && x.row) ? 'Saved to your sheet.' : 'Saved locally.';
+          setMode(null); clearForm(); render(); $('t1').click(); return;
+        }
+        let row = null; if (live || token || ($('cid').value && sid())) {await auth(); const r = await api('/values/A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {method: 'POST', body: JSON.stringify({values: [[n, s, e, cat, desc, done ? 'TRUE' : '']]})}); const m = ((r.updates || {}).updatedRange || '').match(/(\d+)(?::[A-Z]+\d+)?$/); row = m ? +m[1] : null; live = true; $('ast').textContent = 'Added to your sheet.'} else $('ast').textContent = 'Added locally (not connected to a sheet).';
+        events.push({id: Date.now(), row, name: n, s: pd(s), e: pd(e), cat, desc, done}); clearForm(); render(); if (cat) {$('cs').value = cat; csChange()}
+      } catch (err) {$('ast').textContent = 'Error: ' + err.message}
     };
     $('cmp').onchange = render;
     $('more1').onclick = () => {const h0 = document.documentElement.scrollHeight; padB += 30; render(); scrollBy(0, document.documentElement.scrollHeight - h0)};
     $('more2').onclick = () => {padA += 30; render()};
     function render() {
       $('sheet').classList.remove('open');
-      const cats = [...new Set(events.map(x => x.cat))].sort((a, b) => a.localeCompare(b));
-      $('cats').innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">`).join('');
-      const cur = $('cs').value, sel = $('cs');
-      sel.innerHTML = '';[...cats.map(n => [n, n]), ['__new', '+ Add new category…']].forEach(([v, t]) => {const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o)});
-      sel.value = cats.includes(cur) ? cur : (cats[0] || '__new'); $('c').classList.toggle('hide', sel.value !== '__new');
+      const cats = renderCats();
       $('lg').innerHTML = ''; cats.forEach(c => {const el = document.createElement('span'); el.className = 'chip' + (off.has(c) ? ' off' : ''); el.innerHTML = `<i style="background:${color(c, cats)}"></i>`; el.append(c); el.onclick = () => {off.has(c) ? off.delete(c) : off.add(c); render()}; $('lg').append(el)});
       const ev = events.filter(x => !off.has(x.cat)).sort((a, b) => a.s - b.s || b.e - a.e);
       const tl = $('tl'); if (!ev.length) {tl.innerHTML = '<div style="padding:20px" class="mut">No events yet. Load your sheet or sample data.</div>'; return }
@@ -564,7 +649,6 @@
       const LW = Math.max(6, Math.min(16, Math.floor(avail * 0.6 / ends.length)));
       tl.style.setProperty('--lw', LW + 'px'); tl.style.setProperty('--d', Math.max(6, Math.min(12, LW - 2)) + 'px');
       const H = 30, now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-      const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       let h = '', pm = -1; rows.forEach(t => {
         const d = new Date(t), m = d.getUTCMonth() + d.getUTCFullYear() * 12, wd = d.getUTCDay();
         h += `<div class="r${wd % 6 == 0 ? ' we' : ''}${t == today ? ' today' : ''}${m != pm && pm >= 0 ? ' mo' : ''}"><div class="l">${m != pm ? `<b>${M[d.getUTCMonth()]}</b> ` : ''}${d.getUTCDate()}</div><div class="m"></div><div class="w">${W[wd]}</div></div>`; pm = m
@@ -600,6 +684,7 @@
       if (live && x.row) {try {await auth(); await api('/values/F' + x.row + '?valueInputOption=USER_ENTERED', {method: 'PUT', body: JSON.stringify({values: [[x.done ? 'TRUE' : '']]})})} catch (err) {x.done = !x.done; $('smsg').textContent = 'Couldn’t save: ' + err.message; return } }
       render(); const el = document.querySelector('.dot[data-id="' + x.id + '"]'); if (el) el.click()
     };
+    $('sedit').onclick = () => {if (selEv) openEdit(selEv)};
     $('sx').onclick = () => $('sheet').classList.remove('open');
     $('tl').onclick = () => $('sheet').classList.remove('open');
     document.addEventListener('keydown', e => {if (e.key === 'Escape') $('sheet').classList.remove('open')});
