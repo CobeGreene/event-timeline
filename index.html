@@ -519,7 +519,7 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     const $ = id => document.getElementById(id);
-    let padB = 14, padA = 14, needScroll = false, events = [], selEv = null, live = false, token = null, off = new Set(), selId = null, editingId = null, syncing = false;
+    let padB = 14, padA = 14, needScroll = true, events = [], selEv = null, live = false, token = null, off = new Set(), selId = null, editingId = null, syncing = false;
     const store = {g: k => {try {return localStorage.getItem(k) || ''} catch (e) {return ''} }, s: (k, v) => {try {localStorage.setItem(k, v)} catch (e) { } }};
     $('cid').value = store.g('cid'); $('sid').value = store.g('sid');
     let pending = []; try {pending = JSON.parse(store.g('pending') || '[]') || []} catch (e) {pending = []}
@@ -706,7 +706,7 @@
       const tl = $('tl'); if (!ev.length) {tl.innerHTML = '<div style="padding:20px" class="mut">No events yet. Load your sheet or sample data.</div>'; return }
       // rows
       let rows = []; const min = Math.min(...ev.map(x => x.s)), max = Math.max(...ev.map(x => x.e)); const _n = new Date(), tdy = Date.UTC(_n.getFullYear(), _n.getMonth(), _n.getDate());
-      if ($('cmp').checked) {rows = [...new Set([...ev.flatMap(x => [x.s, x.e]), tdy])].sort((a, b) => a - b)} else for (let t = Math.min(min, tdy) - padB * D; t <= Math.max(max, tdy) + padA * D; t += D)rows.push(t);
+      if ($('cmp').checked) {rows = [...new Set([...ev.flatMap(x => [x.s, x.e]), tdy])].sort((a, b) => a - b)} else for (let t = tdy - padB * D; t <= Math.max(max, tdy) + padA * D; t += D)rows.push(t);
       const idx = new Map(rows.map((t, i) => [t, i]));
       // lane packing: reuse lanes once an earlier event has ended
       const ends = []; ev.forEach(x => {let l = ends.findIndex(e => e < x.s); if (l < 0) {l = ends.length; ends.push(0)} ends[l] = x.e; x.lane = l});
@@ -734,6 +734,7 @@
       const byRow = {}; ev.forEach(x => {const a = idx.get(x.s); if (a != null) (byRow[a] = byRow[a] || []).push(x)});
       Object.entries(byRow).forEach(([a, L]) => {h += `<div class="lbrow" style="top:${a * H}px;left:${6 + ends.length * LW + 8}px">` + L.map(x => `<span class="lb${x.done ? ' done' : ''}" data-id="${x.id}" style="color:${color(x.cat, cats)}">${esc(x.name)}</span>`).join('<span class="sep"> · </span>') + '</div>'});
       h += '</div>'; tl.innerHTML = h;
+      if (needScroll) {needScroll = false; const t = tl.querySelector('.r.today'); if (t) requestAnimationFrame(() => t.scrollIntoView({block: 'center'}))}
       tl.querySelectorAll('.dot,.ln,.lb').forEach(el => el.onclick = ev2 => {
         ev2.stopPropagation(); const x = events.find(z => String(z.id) === el.dataset.id);
         const fmt = t => {const d = new Date(t); return W[d.getUTCDay()] + ', ' + M[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear()};
