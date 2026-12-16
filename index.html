@@ -722,13 +722,12 @@
       const tdyRow = idx.get(today);
       ev.forEach(x => {
         const c = color(x.cat, cats), cx = x.lane * LW + LW / 2, a = idx.get(x.s), b = idx.get(x.e); if (a == null || b == null) return;
-        const delayed = !x.done && tdyRow != null && a < tdyRow;
-        const delayTop = delayed ? a * H + H / 2 : 0, delayH = delayed ? (tdyRow - a) * H : 0;
+        const delayed = !x.done && tdyRow != null && b < tdyRow;
         if (b > a) h += `<div class="ln${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;height:${(b - a) * H}px;background:${c}"></div>`;
-        if (delayed && delayH > 0) h += `<div class="ln delay" data-id="${x.id}" style="left:${cx}px;top:${delayTop}px;height:${delayH}px"></div>`;
-        h += `<div class="dot${x.done ? ' done' : ''}${delayed ? ' delay' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;background:${c}"></div>`;
+        if (delayed && tdyRow > b) h += `<div class="ln delay" data-id="${x.id}" style="left:${cx}px;top:${b * H + H / 2}px;height:${(tdyRow - b) * H}px"></div>`;
+        h += `<div class="dot${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;background:${c}"></div>`;
+        if (b > a) h += `<div class="dot end${x.done ? ' done' : ''}${delayed ? ' delay' : ''}" data-id="${x.id}" style="left:${cx}px;top:${b * H + H / 2}px;border-color:${c}"></div>`;
         if (delayed) h += `<div class="dot delay" data-id="${x.id}" style="left:${cx}px;top:${tdyRow * H + H / 2}px"></div>`;
-        if (b > a) h += `<div class="dot end${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${b * H + H / 2}px;border-color:${c}"></div>`
       });
       h += '</div>';
       const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
