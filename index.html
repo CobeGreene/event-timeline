@@ -708,8 +708,8 @@
       let rows = []; const min = Math.min(...ev.map(x => x.s)), max = Math.max(...ev.map(x => x.e)); const _n = new Date(), tdy = Date.UTC(_n.getFullYear(), _n.getMonth(), _n.getDate());
       if ($('cmp').checked) {rows = [...new Set([...ev.flatMap(x => [x.s, x.e]), tdy])].sort((a, b) => a - b)} else for (let t = tdy - padB * D; t <= Math.max(max, tdy) + padA * D; t += D)rows.push(t);
       const idx = new Map(rows.map((t, i) => [t, i]));
-      // lane packing: reuse lanes once an earlier event has ended
-      const ends = []; ev.forEach(x => {let l = ends.findIndex(e => e < x.s); if (l < 0) {l = ends.length; ends.push(0)} ends[l] = x.e; x.lane = l});
+      // lane packing: reuse lanes once an earlier event has ended (delay extends to today)
+      const ends = []; ev.forEach(x => {const end = (!x.done && x.e < tdy) ? tdy : x.e; let l = ends.findIndex(e => e < x.s); if (l < 0) {l = ends.length; ends.push(0)} ends[l] = end; x.lane = l});
       const avail = Math.min(640, document.documentElement.clientWidth) - 24 - 64 - 52 - 8;
       const LW = Math.max(6, Math.min(16, Math.floor(avail * 0.6 / ends.length)));
       tl.style.setProperty('--lw', LW + 'px'); tl.style.setProperty('--d', Math.max(6, Math.min(12, LW - 2)) + 'px');
