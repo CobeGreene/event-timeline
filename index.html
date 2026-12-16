@@ -443,6 +443,9 @@
       opacity: .12
     }
 
+    .ln.delay {background: #d64545 !important; opacity: .9}
+    .dot.delay {background: #d64545 !important; border-color: #d64545 !important}
+
     .hide {
       display: none
     }
@@ -716,10 +719,15 @@
         h += `<div class="r${wd % 6 == 0 ? ' we' : ''}${t == today ? ' today' : ''}${m != pm && pm >= 0 ? ' mo' : ''}"><div class="l">${m != pm ? `<b>${M[d.getUTCMonth()]}</b> ` : ''}${d.getUTCDate()}</div><div class="m"></div><div class="w">${W[wd]}</div></div>`; pm = m
       });
       h += `<div id="ov"><div id="lanes" style="width:${ends.length * LW}px">`;
+      const tdyRow = idx.get(today);
       ev.forEach(x => {
         const c = color(x.cat, cats), cx = x.lane * LW + LW / 2, a = idx.get(x.s), b = idx.get(x.e); if (a == null || b == null) return;
+        const delayed = !x.done && tdyRow != null && a < tdyRow;
+        const delayTop = delayed ? a * H + H / 2 : 0, delayH = delayed ? (tdyRow - a) * H : 0;
         if (b > a) h += `<div class="ln${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;height:${(b - a) * H}px;background:${c}"></div>`;
-        h += `<div class="dot${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;background:${c}"></div>`;
+        if (delayed && delayH > 0) h += `<div class="ln delay" data-id="${x.id}" style="left:${cx}px;top:${delayTop}px;height:${delayH}px"></div>`;
+        h += `<div class="dot${x.done ? ' done' : ''}${delayed ? ' delay' : ''}" data-id="${x.id}" style="left:${cx}px;top:${a * H + H / 2}px;background:${c}"></div>`;
+        if (delayed) h += `<div class="dot delay" data-id="${x.id}" style="left:${cx}px;top:${tdyRow * H + H / 2}px"></div>`;
         if (b > a) h += `<div class="dot end${x.done ? ' done' : ''}" data-id="${x.id}" style="left:${cx}px;top:${b * H + H / 2}px;border-color:${c}"></div>`
       });
       h += '</div>';
