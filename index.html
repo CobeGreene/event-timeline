@@ -763,14 +763,15 @@
     addEventListener('resize', () => {const w = document.documentElement.clientWidth; if (w !== lastW) {lastW = w; render()} });
     loadCache();
     render();
-    let autoTries = 0;
+let autoTries = 0;
     function autoLoad() {
       const cid = store.g('cid'), sh = store.g('sid'); if (!cid || !sh) return;
       $('cid').value = cid; $('sid').value = sh;
-      if (!window.google) {if (++autoTries < 80) setTimeout(autoLoad, 250); else $('st').textContent = 'Could not load Google sign-in. Cached events shown.'; return}
+      if (!window.google) {if (++autoTries < 80) setTimeout(autoLoad, 250); else $('st').textContent = 'Could not load Google sign-in. Cached events shown.; return}
       signInAndLoad('').then(ok => {if (!ok && !events.length) {$('st').textContent = 'Sign in to load your saved sheet.'; $('t3').click()} else if (!ok) {$('st').textContent = (pending.length ? pending.length + ' pending change(s). ' : '') + 'Sign in on Sheet tab to sync.'} })
     }
     autoLoad();
+    setInterval(() => {autoLoad()}, 6e4);
   </script>
 </body>
 
